@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from .archive import make_archive
 from .config import ConfigError, load_config
 
 
@@ -16,5 +17,6 @@ def main(argv=None):
         return 2
 
     for job in cfg.jobs:
-        print(f"{job.name}: {job.source} -> {cfg.dest}")
+        path = make_archive(job.source, cfg.dest / job.name, job.name)
+        print(f"{job.name}: {path}")
     return 0
