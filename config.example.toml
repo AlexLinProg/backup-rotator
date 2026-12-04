@@ -1,0 +1,10 @@
+# where archives go
+dest = "~/backups"
+
+[[job]]
+name = "notes"
+source = "~/notes"
+
+[[job]]
+name = "projects"
+source = "~/projects"

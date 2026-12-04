@@ -1,0 +1,41 @@
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+
+class ConfigError(Exception):
+    pass
+
+
+@dataclass
+class Job:
+    name: str
+    source: Path
+
+
+@dataclass
+class Config:
+    dest: Path
+    jobs: list[Job]
+
+
+def load_config(path):
+    path = Path(path)
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except FileNotFoundError:
+        raise ConfigError(f"config not found: {path}")
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"bad toml in {path}: {e}")
+
+    if "dest" not in data:
+        raise ConfigError("dest is missing")
+    dest = Path(data["dest"]).expanduser()
+
+    jobs = []
+    for item in data.get("job", []):
+        jobs.append(Job(name=item["name"], source=Path(item["source"]).expanduser()))
+    if not jobs:
+        raise ConfigError("no [[job]] in config")
+    return Config(dest=dest, jobs=jobs)
