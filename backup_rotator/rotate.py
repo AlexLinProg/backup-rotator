@@ -1,0 +1,20 @@
+import re
+from pathlib import Path
+
+
+def list_archives(dest_dir, job_name):
+    """Archives of one job, oldest first."""
+    dest_dir = Path(dest_dir)
+    if not dest_dir.is_dir():
+        return []
+    pattern = re.compile(rf"^{re.escape(job_name)}-\d{{8}}-\d{{6}}\.tar\.gz$")
+    # timestamp is in the name, so sorting by name = sorting by date
+    return sorted(p for p in dest_dir.iterdir() if pattern.match(p.name))
+
+
+def rotate(dest_dir, job_name, keep):
+    archives = list_archives(dest_dir, job_name)
+    old = archives[:-keep] if keep > 0 else []
+    for path in old:
+        path.unlink()
+    return old

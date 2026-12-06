@@ -18,6 +18,7 @@ class Job:
 class Config:
     dest: Path
     jobs: list[Job]
+    keep: int = 7
 
 
 def load_config(path):
@@ -43,4 +44,7 @@ def load_config(path):
         ))
     if not jobs:
         raise ConfigError("no [[job]] in config")
-    return Config(dest=dest, jobs=jobs)
+    keep = data.get("keep", 7)
+    if not isinstance(keep, int) or keep < 1:
+        raise ConfigError("keep must be a number >= 1")
+    return Config(dest=dest, jobs=jobs, keep=keep)

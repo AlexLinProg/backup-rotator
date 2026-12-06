@@ -2,6 +2,7 @@ import argparse
 import sys
 
 from .archive import make_archive
+from .rotate import rotate
 from .config import ConfigError, load_config
 
 
@@ -18,5 +19,6 @@ def main(argv=None):
 
     for job in cfg.jobs:
         path = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
-        print(f"{job.name}: {path}")
+        removed = rotate(cfg.dest / job.name, job.name, cfg.keep)
+        print(f"{job.name}: {path}, removed {len(removed)} old")
     return 0

@@ -1,5 +1,7 @@
 # where archives go
 dest = "~/backups"
+# how many archives to keep for each job
+keep = 7
 
 [[job]]
 name = "notes"
