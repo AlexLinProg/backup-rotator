@@ -32,6 +32,12 @@ def make_archive(source, dest_dir, job_name, exclude=(), now=None):
         return info
 
     target = dest_dir / archive_name(job_name, now)
-    with tarfile.open(target, "w:gz") as tar:
-        tar.add(source, arcname=source.name, filter=tar_filter)
+    # write to .part first, so a crash never leaves a half archive with a normal name
+    tmp = target.with_name(target.name + ".part")
+    try:
+        with tarfile.open(tmp, "w:gz") as tar:
+            tar.add(source, arcname=source.name, filter=tar_filter)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
     return target
