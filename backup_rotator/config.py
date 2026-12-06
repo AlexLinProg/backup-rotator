@@ -1,5 +1,5 @@
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -11,6 +11,7 @@ class ConfigError(Exception):
 class Job:
     name: str
     source: Path
+    exclude: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -35,7 +36,11 @@ def load_config(path):
 
     jobs = []
     for item in data.get("job", []):
-        jobs.append(Job(name=item["name"], source=Path(item["source"]).expanduser()))
+        jobs.append(Job(
+            name=item["name"],
+            source=Path(item["source"]).expanduser(),
+            exclude=list(item.get("exclude", [])),
+        ))
     if not jobs:
         raise ConfigError("no [[job]] in config")
     return Config(dest=dest, jobs=jobs)

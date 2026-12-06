@@ -17,6 +17,6 @@ def main(argv=None):
         return 2
 
     for job in cfg.jobs:
-        path = make_archive(job.source, cfg.dest / job.name, job.name)
+        path = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
         print(f"{job.name}: {path}")
     return 0

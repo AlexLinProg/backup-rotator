@@ -1,3 +1,4 @@
+import fnmatch
 import tarfile
 from datetime import datetime
 from pathlib import Path
@@ -8,12 +9,29 @@ def archive_name(job_name, now=None):
     return f"{job_name}-{now:%Y%m%d-%H%M%S}.tar.gz"
 
 
-def make_archive(source, dest_dir, job_name, now=None):
+def _excluded(name, patterns):
+    # check every part of the path, so "cache" also skips "a/cache/b.txt"
+    parts = Path(name).parts
+    for pat in patterns:
+        if fnmatch.fnmatch(name, pat):
+            return True
+        if any(fnmatch.fnmatch(part, pat) for part in parts):
+            return True
+    return False
+
+
+def make_archive(source, dest_dir, job_name, exclude=(), now=None):
     source = Path(source)
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
 
+    def tar_filter(info):
+        rel = info.name.split("/", 1)[1] if "/" in info.name else ""
+        if rel and _excluded(rel, exclude):
+            return None
+        return info
+
     target = dest_dir / archive_name(job_name, now)
     with tarfile.open(target, "w:gz") as tar:
-        tar.add(source, arcname=source.name)
+        tar.add(source, arcname=source.name, filter=tar_filter)
     return target

@@ -8,3 +8,4 @@ source = "~/notes"
 [[job]]
 name = "projects"
 source = "~/projects"
+exclude = ["node_modules", ".venv", "*.tmp"]
