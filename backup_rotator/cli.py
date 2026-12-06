@@ -19,6 +19,6 @@ def main(argv=None):
 
     for job in cfg.jobs:
         path = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
-        removed = rotate(cfg.dest / job.name, job.name, cfg.keep)
+        removed = rotate(cfg.dest / job.name, job.name, job.keep)
         print(f"{job.name}: {path}, removed {len(removed)} old")
     return 0

@@ -6,6 +6,8 @@ keep = 7
 [[job]]
 name = "notes"
 source = "~/notes"
+# notes are small, keep more of them
+keep = 30
 
 [[job]]
 name = "projects"

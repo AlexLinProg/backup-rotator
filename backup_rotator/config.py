@@ -12,6 +12,7 @@ class Job:
     name: str
     source: Path
     exclude: list[str] = field(default_factory=list)
+    keep: int | None = None
 
 
 @dataclass
@@ -35,16 +36,23 @@ def load_config(path):
         raise ConfigError("dest is missing")
     dest = Path(data["dest"]).expanduser()
 
+    keep = _check_keep(data.get("keep", 7), "keep")
+
     jobs = []
     for item in data.get("job", []):
-        jobs.append(Job(
+        job = Job(
             name=item["name"],
             source=Path(item["source"]).expanduser(),
             exclude=list(item.get("exclude", [])),
-        ))
+            keep=_check_keep(item.get("keep", keep), f"keep in job {item['name']}"),
+        )
+        jobs.append(job)
     if not jobs:
         raise ConfigError("no [[job]] in config")
-    keep = data.get("keep", 7)
-    if not isinstance(keep, int) or keep < 1:
-        raise ConfigError("keep must be a number >= 1")
     return Config(dest=dest, jobs=jobs, keep=keep)
+
+
+def _check_keep(value, where):
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        raise ConfigError(f"{where} must be a number >= 1")
+    return value
