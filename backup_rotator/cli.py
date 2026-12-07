@@ -8,11 +8,18 @@ from .verify import verify_archive
 
 
 def cmd_run(cfg, args):
+    failed = 0
     for job in cfg.jobs:
         path = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
+        problem = verify_archive(path)
+        if problem:
+            # new copy is broken, so old ones stay untouched
+            failed += 1
+            print(f"{job.name}: new archive is bad ({problem}), old copies kept")
+            continue
         removed = rotate(cfg.dest / job.name, job.name, job.keep)
         print(f"{job.name}: {path}, removed {len(removed)} old")
-    return 0
+    return 1 if failed else 0
 
 
 def cmd_verify(cfg, args):
