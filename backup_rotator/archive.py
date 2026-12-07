@@ -1,4 +1,5 @@
 import fnmatch
+import hashlib
 import tarfile
 from datetime import datetime
 from pathlib import Path
@@ -7,6 +8,25 @@ from pathlib import Path
 def archive_name(job_name, now=None):
     now = now or datetime.now()
     return f"{job_name}-{now:%Y%m%d-%H%M%S}.tar.gz"
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def checksum_path(archive):
+    return Path(archive).with_name(Path(archive).name + ".sha256")
+
+
+def write_checksum(archive):
+    digest = sha256_file(archive)
+    # same format as sha256sum, so `sha256sum -c` works too
+    checksum_path(archive).write_text(f"{digest}  {Path(archive).name}\n")
+    return digest
 
 
 def _excluded(name, patterns):
@@ -40,4 +60,5 @@ def make_archive(source, dest_dir, job_name, exclude=(), now=None):
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
+    write_checksum(target)
     return target

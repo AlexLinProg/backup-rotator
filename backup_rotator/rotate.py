@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+from .archive import checksum_path
+
 
 def list_archives(dest_dir, job_name):
     """Archives of one job, oldest first."""
@@ -17,4 +19,5 @@ def rotate(dest_dir, job_name, keep):
     old = archives[:-keep] if keep > 0 else []
     for path in old:
         path.unlink()
+        checksum_path(path).unlink(missing_ok=True)
     return old
