@@ -1,25 +1,37 @@
 import argparse
 import sys
+import time
+from datetime import datetime
 
 from .archive import make_archive
 from .config import ConfigError, load_config
+from .report import JobResult, format_report
 from .rotate import list_archives, rotate
 from .verify import verify_archive
 
 
+def run_job(cfg, job):
+    result = JobResult(name=job.name)
+    t0 = time.monotonic()
+    path, files = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
+    result.archive, result.files = path, files
+    result.size = path.stat().st_size
+    problem = verify_archive(path)
+    if problem:
+        # new copy is broken, so old ones stay untouched
+        result.error = f"new archive is bad ({problem}), old copies kept"
+    else:
+        result.removed = rotate(cfg.dest / job.name, job.name, job.keep)
+        result.ok = True
+    result.seconds = time.monotonic() - t0
+    return result
+
+
 def cmd_run(cfg, args):
-    failed = 0
-    for job in cfg.jobs:
-        path = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
-        problem = verify_archive(path)
-        if problem:
-            # new copy is broken, so old ones stay untouched
-            failed += 1
-            print(f"{job.name}: new archive is bad ({problem}), old copies kept")
-            continue
-        removed = rotate(cfg.dest / job.name, job.name, job.keep)
-        print(f"{job.name}: {path}, removed {len(removed)} old")
-    return 1 if failed else 0
+    started = datetime.now()
+    results = [run_job(cfg, job) for job in cfg.jobs]
+    print(format_report(results, started), end="")
+    return 0 if all(r.ok for r in results) else 1
 
 
 def cmd_verify(cfg, args):

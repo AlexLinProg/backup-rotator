@@ -45,10 +45,15 @@ def make_archive(source, dest_dir, job_name, exclude=(), now=None):
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
 
+    files = 0
+
     def tar_filter(info):
+        nonlocal files
         rel = info.name.split("/", 1)[1] if "/" in info.name else ""
         if rel and _excluded(rel, exclude):
             return None
+        if info.isfile():
+            files += 1
         return info
 
     target = dest_dir / archive_name(job_name, now)
@@ -61,4 +66,4 @@ def make_archive(source, dest_dir, job_name, exclude=(), now=None):
     finally:
         tmp.unlink(missing_ok=True)
     write_checksum(target)
-    return target
+    return target, files
