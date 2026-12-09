@@ -13,7 +13,15 @@ from .verify import verify_archive
 def run_job(cfg, job):
     result = JobResult(name=job.name)
     t0 = time.monotonic()
-    path, files = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
+    if not job.source.is_dir():
+        result.error = f"source folder not found: {job.source}"
+        return result
+    try:
+        path, files = make_archive(job.source, cfg.dest / job.name, job.name, job.exclude)
+    except OSError as e:
+        # one broken job should not stop the others
+        result.error = f"archive failed: {e}"
+        return result
     result.archive, result.files = path, files
     result.size = path.stat().st_size
     problem = verify_archive(path)
