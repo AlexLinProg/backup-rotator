@@ -2,6 +2,8 @@
 dest = "~/backups"
 # how many archives to keep for each job
 keep = 7
+# last report is saved here (optional)
+report_file = "~/backups/last-report.txt"
 
 [[job]]
 name = "notes"

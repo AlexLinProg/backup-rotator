@@ -38,7 +38,12 @@ def run_job(cfg, job):
 def cmd_run(cfg, args):
     started = datetime.now()
     results = [run_job(cfg, job) for job in cfg.jobs]
-    print(format_report(results, started), end="")
+    text = format_report(results, started)
+    print(text, end="")
+    if cfg.report_file:
+        # last report only, history is in the journal if you run it with systemd
+        cfg.report_file.parent.mkdir(parents=True, exist_ok=True)
+        cfg.report_file.write_text(text)
     return 0 if all(r.ok for r in results) else 1
 
 

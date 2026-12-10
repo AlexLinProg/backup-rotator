@@ -20,6 +20,7 @@ class Config:
     dest: Path
     jobs: list[Job]
     keep: int = 7
+    report_file: Path | None = None
 
 
 def load_config(path):
@@ -49,7 +50,10 @@ def load_config(path):
         jobs.append(job)
     if not jobs:
         raise ConfigError("no [[job]] in config")
-    return Config(dest=dest, jobs=jobs, keep=keep)
+    report_file = data.get("report_file")
+    if report_file:
+        report_file = Path(report_file).expanduser()
+    return Config(dest=dest, jobs=jobs, keep=keep, report_file=report_file or None)
 
 
 def _check_keep(value, where):
