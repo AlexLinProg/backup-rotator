@@ -35,9 +35,19 @@ def run_job(cfg, job):
     return result
 
 
+def pick_jobs(cfg, names):
+    if not names:
+        return cfg.jobs
+    known = {job.name: job for job in cfg.jobs}
+    unknown = [n for n in names if n not in known]
+    if unknown:
+        raise ConfigError(f"unknown job: {', '.join(unknown)}")
+    return [known[n] for n in names]
+
+
 def cmd_run(cfg, args):
     started = datetime.now()
-    results = [run_job(cfg, job) for job in cfg.jobs]
+    results = [run_job(cfg, job) for job in pick_jobs(cfg, args.job)]
     text = format_report(results, started)
     print(text, end="")
     if cfg.report_file:
@@ -49,7 +59,7 @@ def cmd_run(cfg, args):
 
 def cmd_verify(cfg, args):
     bad = 0
-    for job in cfg.jobs:
+    for job in pick_jobs(cfg, args.job):
         for path in list_archives(cfg.dest / job.name, job.name):
             problem = verify_archive(path)
             if problem:
@@ -64,15 +74,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="backup_rotator")
     parser.add_argument("-c", "--config", default="config.toml")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("run", help="make new archives and remove old ones")
-    sub.add_parser("verify", help="check all archives")
+    for name, text in (
+        ("run", "make new archives and remove old ones"),
+        ("verify", "check all archives"),
+    ):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("-j", "--job", action="append", help="only this job (can repeat)")
     args = parser.parse_args(argv)
 
+    commands = {"run": cmd_run, "verify": cmd_verify}
     try:
         cfg = load_config(args.config)
+        return commands[args.command](cfg, args)
     except ConfigError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-
-    commands = {"run": cmd_run, "verify": cmd_verify}
-    return commands[args.command](cfg, args)
