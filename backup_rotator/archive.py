@@ -69,6 +69,9 @@ def make_archive(source, dest_dir, job_name, exclude=(), now=None):
         return info
 
     target = dest_dir / archive_name(job_name, now)
+    if target.exists():
+        # two runs in the same second, dont overwrite the first one
+        raise FileExistsError(f"{target.name} already exists")
     # write to .part first, so a crash never leaves a half archive with a normal name
     tmp = target.with_name(target.name + ".part")
     try:
