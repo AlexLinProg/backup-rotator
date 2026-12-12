@@ -1,5 +1,6 @@
 import fnmatch
 import hashlib
+import os
 import tarfile
 from datetime import datetime
 from pathlib import Path
@@ -38,6 +39,17 @@ def _excluded(name, patterns):
         if any(fnmatch.fnmatch(part, pat) for part in parts):
             return True
     return False
+
+
+def count_files(source, exclude=()):
+    # same rules as make_archive, used for --dry-run
+    source = Path(source)
+    total = 0
+    for root, dirs, files in os.walk(source):
+        rel_root = Path(root).relative_to(source)
+        dirs[:] = [d for d in dirs if not _excluded(str(rel_root / d), exclude)]
+        total += sum(1 for f in files if not _excluded(str(rel_root / f), exclude))
+    return total
 
 
 def make_archive(source, dest_dir, job_name, exclude=(), now=None):

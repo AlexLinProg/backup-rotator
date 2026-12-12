@@ -21,3 +21,10 @@ def rotate(dest_dir, job_name, keep):
         path.unlink()
         checksum_path(path).unlink(missing_ok=True)
     return old
+
+
+def to_remove_after_new(dest_dir, job_name, keep):
+    """What rotate() would delete after one more archive is added."""
+    archives = list_archives(dest_dir, job_name)
+    extra = len(archives) + 1 - keep
+    return archives[:extra] if extra > 0 else []

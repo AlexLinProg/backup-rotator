@@ -3,10 +3,10 @@ import sys
 import time
 from datetime import datetime
 
-from .archive import make_archive
+from .archive import count_files, make_archive
 from .config import ConfigError, load_config
 from .report import JobResult, format_report
-from .rotate import list_archives, rotate
+from .rotate import list_archives, rotate, to_remove_after_new
 from .verify import verify_archive
 
 
@@ -45,7 +45,22 @@ def pick_jobs(cfg, names):
     return [known[n] for n in names]
 
 
+def dry_run(cfg, jobs):
+    for job in jobs:
+        if not job.source.is_dir():
+            print(f"{job.name}: source folder not found: {job.source}")
+            continue
+        files = count_files(job.source, job.exclude)
+        old = to_remove_after_new(cfg.dest / job.name, job.name, job.keep)
+        print(f"{job.name}: would archive {files} files from {job.source}")
+        for path in old:
+            print(f"{job.name}: would remove {path.name}")
+    return 0
+
+
 def cmd_run(cfg, args):
+    if args.dry_run:
+        return dry_run(cfg, pick_jobs(cfg, args.job))
     started = datetime.now()
     results = [run_job(cfg, job) for job in pick_jobs(cfg, args.job)]
     text = format_report(results, started)
@@ -80,6 +95,8 @@ def main(argv=None):
     ):
         p = sub.add_parser(name, help=text)
         p.add_argument("-j", "--job", action="append", help="only this job (can repeat)")
+        if name == "run":
+            p.add_argument("-n", "--dry-run", action="store_true", help="show what would happen")
     args = parser.parse_args(argv)
 
     commands = {"run": cmd_run, "verify": cmd_verify}
