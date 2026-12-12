@@ -5,7 +5,7 @@ from datetime import datetime
 
 from .archive import count_files, make_archive
 from .config import ConfigError, load_config
-from .report import JobResult, format_report
+from .report import JobResult, format_report, human_size
 from .rotate import list_archives, rotate, to_remove_after_new
 from .verify import verify_archive
 
@@ -85,6 +85,15 @@ def cmd_verify(cfg, args):
     return 1 if bad else 0
 
 
+def cmd_list(cfg, args):
+    for job in pick_jobs(cfg, args.job):
+        archives = list_archives(cfg.dest / job.name, job.name)
+        print(f"{job.name} ({len(archives)}/{job.keep}):")
+        for path in reversed(archives):
+            print(f"  {path.name}  {human_size(path.stat().st_size)}")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="backup_rotator")
     parser.add_argument("-c", "--config", default="config.toml")
@@ -92,6 +101,7 @@ def main(argv=None):
     for name, text in (
         ("run", "make new archives and remove old ones"),
         ("verify", "check all archives"),
+        ("list", "show archives of each job"),
     ):
         p = sub.add_parser(name, help=text)
         p.add_argument("-j", "--job", action="append", help="only this job (can repeat)")
@@ -99,7 +109,7 @@ def main(argv=None):
             p.add_argument("-n", "--dry-run", action="store_true", help="show what would happen")
     args = parser.parse_args(argv)
 
-    commands = {"run": cmd_run, "verify": cmd_verify}
+    commands = {"run": cmd_run, "verify": cmd_verify, "list": cmd_list}
     try:
         cfg = load_config(args.config)
         return commands[args.command](cfg, args)
