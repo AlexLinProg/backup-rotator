@@ -1,3 +1,4 @@
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,7 +41,17 @@ def load_config(path):
     keep = _check_keep(data.get("keep", 7), "keep")
 
     jobs = []
-    for item in data.get("job", []):
+    seen = set()
+    for i, item in enumerate(data.get("job", []), 1):
+        name = item.get("name")
+        if not name or not item.get("source"):
+            raise ConfigError(f"job #{i} needs name and source")
+        # name goes into file names, so keep it simple
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+            raise ConfigError(f"bad job name {name!r}, use letters, digits, - _ .")
+        if name in seen:
+            raise ConfigError(f"job {name!r} is twice in config")
+        seen.add(name)
         job = Job(
             name=item["name"],
             source=Path(item["source"]).expanduser(),
