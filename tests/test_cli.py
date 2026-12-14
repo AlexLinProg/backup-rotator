@@ -103,5 +103,11 @@ source = "{self.dir / 'gone'}"
         self.assertIn("unknown job", text)
 
 
+    def test_bad_config(self):
+        self.config.write_text("dest = 1\n")
+        code, text = self.run_cli("list")
+        self.assertEqual(code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -62,6 +62,9 @@ keep = 10
             "bad name": 'dest = "/b"\n[[job]]\nname = "a/b"\nsource = "/a"\n',
             "same name": 'dest = "/b"\n[[job]]\nname = "a"\nsource = "/a"\n[[job]]\nname = "a"\nsource = "/c"\n',
             "broken toml": 'dest = \n',
+            "dest number": 'dest = 1\n[[job]]\nname = "a"\nsource = "/a"\n',
+            "source number": 'dest = "/b"\n[[job]]\nname = "a"\nsource = 5\n',
+            "exclude string": 'dest = "/b"\n[[job]]\nname = "a"\nsource = "/a"\nexclude = "*.tmp"\n',
         }
         for case, text in bad.items():
             with self.subTest(case):
