@@ -1,0 +1,11 @@
+# Template. Every night at 03:30, if the machine was off it runs after boot.
+[Unit]
+Description=Run backup-rotator every night
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

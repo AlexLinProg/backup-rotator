@@ -1,0 +1,13 @@
+# Template, change paths and user before using.
+# Runs one backup and exits, the timer starts it on schedule.
+[Unit]
+Description=Backup folders with rotation
+Wants=backup-rotator.timer
+
+[Service]
+Type=oneshot
+User=youruser
+WorkingDirectory=/opt/backup-rotator
+ExecStart=/usr/bin/python3 -m backup_rotator -c /opt/backup-rotator/config.toml run
+Nice=10
+IOSchedulingClass=idle
