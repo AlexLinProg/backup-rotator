@@ -102,11 +102,11 @@ source = "{self.dir / 'gone'}"
         self.assertEqual(code, 2)
         self.assertIn("unknown job", text)
 
-
     def test_bad_config(self):
         self.config.write_text("dest = 1\n")
         code, text = self.run_cli("list")
         self.assertEqual(code, 2)
+        self.assertIn("dest", text)
 
 
 if __name__ == "__main__":
